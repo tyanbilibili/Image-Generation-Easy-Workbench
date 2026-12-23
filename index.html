@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https: http://127.0.0.1:8787; img-src 'self' blob: https:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>轻画 · 生图工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="bar">
+    <a class="brand" href="#workbench"><span class="mark" aria-hidden="true">✦</span> 轻画</a>
+    <nav aria-label="主导航">
+      <a href="#workbench" id="nav-workbench" aria-current="page">工作台</a>
+      <a href="#settings" id="nav-settings">连接设置</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <section id="workbench" aria-labelledby="workspace-title">
+      <div class="intro">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> 生图工作台</p>
+        <h1 id="workspace-title" tabindex="-1">一句话，画出来。</h1>
+        <p>告诉轻画你想看到什么，画幅、清晰度和细节交给它。</p>
+      </div>
+      <noscript><p class="notice">此工作台需要启用 JavaScript 才能连接 API。</p></noscript>
+      <div class="layout">
+        <form id="generate-form" class="card composer">
+          <div class="card-heading"><span class="number" aria-hidden="true">01</span><h2>描述你的画面</h2></div>
+          <p id="setup-note" class="notice">第一次使用？先到<a href="#settings">连接设置</a>填写两套 API Key。</p>
+          <p id="active-model" class="hint" hidden></p>
+          <label for="prompt">想画什么？</label>
+          <textarea id="prompt" placeholder="例如：给咖啡店做一张开业海报，暖一点，标题写「周六开业」。" rows="6" required maxlength="6000" aria-describedby="prompt-help"></textarea>
+          <p class="hint" id="prompt-help">横版、4K、出两张等要求，直接写在描述里就好。</p>
+          <button class="text-button" type="button" id="example">填入示例</button>
+          <div class="reference">
+            <label for="reference">添加参考图 <span class="hint">（可选）</span></label>
+            <input id="reference" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" aria-describedby="reference-help">
+            <p class="hint" id="reference-help">一张 PNG、JPEG 或 WebP，最多 20 MB。选择后会按你的描述改图。</p>
+            <button type="button" class="text-button" id="clear-reference" hidden>移除参考图</button>
+          </div>
+          <button class="primary" type="submit" id="generate" disabled><span aria-hidden="true">✦</span> 生成图片</button>
+          <button type="button" id="use-original" hidden>用原文生成</button>
+          <p class="error" id="generation-error" role="alert"></p>
+        </form>
+        <section class="card output" aria-labelledby="output-title">
+          <div class="card-heading"><span class="number" aria-hidden="true">02</span><h2 id="output-title">生成结果</h2></div>
+          <p id="generation-status" class="hint" role="status" aria-atomic="true"></p>
+          <div id="empty" class="empty">
+            <svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="6"/><circle cx="18" cy="19" r="3"/><path d="m8 34 10-9 6 6 7-10 10 11"/></svg>
+            <p>图片会出现在这里</p>
+            <span>从一个想法开始。</span>
+          </div>
+          <div id="results"></div>
+          <details id="run-details" hidden>
+            <summary>查看本次描述和设置</summary>
+            <dl><dt>原始描述</dt><dd id="sent-original"></dd><dt>提交的提示词</dt><dd id="sent-prompt"></dd><dt>生成设置</dt><dd id="sent-settings"></dd></dl>
+          </details>
+        </section>
+      </div>
+    </section>
+    <section id="settings" aria-labelledby="settings-title" hidden>
+      <div class="intro">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> 首次使用</p>
+        <h1 id="settings-title" tabindex="-1">连接设置</h1>
+        <p>分别连接生图和提示词服务。密钥只在当前页面有效，刷新或关闭后需要重新填写。</p>
+      </div>
+      <form id="settings-form" class="settings-grid">
+        <fieldset class="card">
+          <legend>生图 API</legend>
+          <label for="image-url">生图 API 地址</label>
+          <input id="image-url" type="url" value="https://api.aimq.top/v1" autocomplete="off" spellcheck="false" required aria-describedby="image-url-help">
+          <p class="hint" id="image-url-help">默认 AIMQ。使用其他中转站时，填写它提供的 OpenAI 兼容 HTTPS 接口地址。</p>
+          <label for="image-key">生图 API Key</label>
+          <input id="image-key" type="password" placeholder="输入对应服务的密钥" autocomplete="off" spellcheck="false" required>
+          <p class="hint" id="connector-help">当前在本机打开，连接器已启动。</p>
+          <button type="button" id="test-image">读取模型列表</button>
+          <p id="image-test-status" role="status" aria-atomic="true"></p>
+          <div id="model-picker" hidden>
+            <label for="image-model-list">从模型列表选择</label>
+            <select id="image-model-list"></select>
+          </div>
+          <label for="image-model">生图模型 ID</label>
+          <input id="image-model" type="text" value="gpt-image-2.6-sunburst" autocomplete="off" spellcheck="false" required aria-describedby="image-model-help">
+          <p class="hint" id="image-model-help">可从列表选择，也可手填。部分中转站会列出聊天模型，请选服务商标明可生图的模型。</p>
+          <details>
+            <summary>高级兼容设置</summary>
+            <label for="image-profile">尺寸与质量规则</label>
+            <select id="image-profile">
+              <option value="auto">自动匹配模型（推荐）</option>
+              <option value="minimal">由中转站决定尺寸和质量</option>
+              <option value="flexible">GPT Image 2 / AIMQ 自定义尺寸</option>
+              <option value="gpt">GPT Image 固定尺寸</option>
+              <option value="dall-e-2">旧版 DALL·E 2</option>
+              <option value="dall-e-3">旧版 DALL·E 3（每次一张）</option>
+            </select>
+            <label for="image-response">返回格式</label>
+            <select id="image-response">
+              <option value="">使用服务默认（推荐）</option>
+              <option value="url">图片链接（旧接口）</option>
+              <option value="b64_json">Base64（旧接口）</option>
+            </select>
+            <label for="image-edit-format">参考图上传方式</label>
+            <select id="image-edit-format">
+              <option value="auto">自动匹配模型（推荐）</option>
+              <option value="image">文件上传（image）</option>
+              <option value="image[]">文件上传（image[]）</option>
+              <option value="json">JSON 图片数据</option>
+            </select>
+          </details>
+        </fieldset>
+        <fieldset class="card">
+          <legend>提示词优化</legend>
+          <label for="optimizer-url">兼容 OpenAI 的 API 地址</label>
+          <input id="optimizer-url" type="url" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false" required aria-describedby="optimizer-help">
+          <p id="optimizer-help" class="hint">填写服务商给的 HTTPS 接口地址，例如以 /v1 结尾的地址。</p>
+          <label for="optimizer-model">模型 ID</label>
+          <input id="optimizer-model" type="text" placeholder="填写服务商提供的模型 ID" autocomplete="off" spellcheck="false" required>
+          <label for="optimizer-key">提示词优化 API Key</label>
+          <input id="optimizer-key" type="password" placeholder="输入提示词服务密钥" autocomplete="off" spellcheck="false" required>
+          <button type="button" id="test-optimizer">测试提示词优化</button>
+          <p id="optimizer-test-status" role="status" aria-atomic="true"></p>
+        </fieldset>
+        <div class="settings-actions">
+          <button class="primary" type="submit">保存并返回工作台</button>
+          <button id="clear-settings" type="button">清除当前配置</button>
+          <p id="settings-status" role="status" aria-atomic="true"></p>
+        </div>
+      </form>
+    </section>
+  </main>
+  <footer>轻画 <span aria-hidden="true">·</span> 支持 OpenAI 兼容生图接口</footer>
+</body>
+</html>
